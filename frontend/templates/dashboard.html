@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DataPilot — Dashboard</title>
+  <meta name="description" content="AI-powered interactive business intelligence dashboard." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
+  <link rel="stylesheet" href="/static/css/dashboard.css" />
+</head>
+<body>
+
+  <!-- ═══════════════ TOP NAVBAR ═══════════════ -->
+  <header class="topbar" id="topbar">
+    <div class="topbar-left">
+      <a href="/" class="logo">
+        <div class="logo-icon">🚀</div>
+        <span class="logo-text">DataPilot</span>
+      </a>
+      <div class="divider-v"></div>
+      <span id="db-filename" class="db-filename">Loading…</span>
+      <span id="db-meta" class="db-meta"></span>
+    </div>
+    <div class="topbar-right">
+      <span id="db-quality-badge" class="quality-badge">–</span>
+      <div id="filter-row-count" class="row-count-badge" style="display:none;">
+        <span class="row-count-icon">⚡</span>
+        <span id="row-count-text">– rows shown</span>
+      </div>
+      <button class="btn-icon" id="sidebar-toggle" title="Toggle filters" onclick="toggleSidebar()">
+        ☰
+      </button>
+      <a href="/" class="btn-outline">← New Dataset</a>
+    </div>
+  </header>
+
+  <!-- ═══════════════ MAIN LAYOUT ═══════════════ -->
+  <div class="app-layout" id="app-layout">
+
+    <!-- ─── LEFT SIDEBAR: Filters ─── -->
+    <aside class="filter-sidebar" id="filter-sidebar">
+      <div class="sidebar-header">
+        <span class="sidebar-title">Filters</span>
+        <button class="btn-icon-sm" onclick="clearAllFilters()" id="clear-filters-btn" style="display:none;" title="Clear all filters">✕ Clear</button>
+      </div>
+      <div id="filters-container" class="filters-body">
+        <div class="sidebar-loading">
+          <div class="spinner-sm"></div>
+          <span>Loading filters…</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ─── MAIN DASHBOARD ─── -->
+    <main class="dashboard-main" id="dashboard-main">
+
+      <!-- Loading state -->
+      <div id="dashboard-loading" class="loading-center">
+        <div class="spinner-lg"></div>
+        <p class="loading-text">Building your dashboard…</p>
+      </div>
+
+      <!-- Dashboard content -->
+      <div id="dashboard-content" style="display:none;">
+
+        <!-- Insight banner (shown after chat) -->
+        <div id="insight-banner" class="insight-banner" style="display:none;">
+          <div class="insight-banner-header">
+            <span>🤖 AI Analysis</span>
+            <div id="insight-validation" class="validation-pill"></div>
+            <button class="btn-icon-sm" onclick="dismissInsight()">✕</button>
+          </div>
+          <div id="insight-text" class="insight-text"></div>
+        </div>
+
+        <!-- KPI Section -->
+        <section class="section">
+          <div class="section-header">
+            <h2 class="section-title">Key Metrics</h2>
+            <span id="kpi-filter-label" class="filter-label-tag" style="display:none;">Filtered</span>
+          </div>
+          <div id="kpi-grid" class="kpi-grid"></div>
+        </section>
+
+        <!-- Charts Section -->
+        <section class="section">
+          <div class="section-header">
+            <h2 class="section-title">Charts</h2>
+          </div>
+          <div id="charts-grid" class="charts-grid"></div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- ═══════════════ FLOATING CHAT BUTTON ═══════════════ -->
+  <div class="chat-fab-wrapper" id="chat-fab-wrapper">
+    <div class="chat-fab-tooltip" id="chat-tooltip">Ask AI anything…</div>
+    <button class="chat-fab" id="chat-fab" onclick="toggleChat()" title="Open AI Assistant">
+      <span class="chat-fab-icon" id="fab-icon">💬</span>
+      <div class="chat-fab-pulse"></div>
+    </button>
+  </div>
+
+  <!-- ═══════════════ CHAT OVERLAY ═══════════════ -->
+  <div class="chat-overlay" id="chat-overlay">
+    <div class="chat-panel" id="chat-panel">
+      <!-- Chat header -->
+      <div class="chat-header">
+        <div class="chat-avatar">🤖</div>
+        <div class="chat-header-info">
+          <div class="chat-title">DataPilot AI</div>
+          <div class="chat-subtitle">Powered by Groq · compound</div>
+        </div>
+        <div class="chat-header-actions">
+          <div class="online-dot"></div>
+          <button class="btn-icon-sm" onclick="toggleChat()" title="Close">✕</button>
+        </div>
+      </div>
+
+      <!-- Messages -->
+      <div class="chat-messages" id="chat-messages"></div>
+
+      <!-- Suggested questions -->
+      <div class="chat-suggestions" id="chat-suggestions">
+        <div class="suggestions-label">Try asking:</div>
+        <div class="suggestions-chips" id="suggestions-chips"></div>
+      </div>
+
+      <!-- Input area -->
+      <div class="chat-input-area">
+        <textarea
+          id="chat-input"
+          class="chat-textarea"
+          placeholder="Ask anything about your data…"
+          rows="1"
+          onkeydown="handleChatKey(event)"
+          oninput="autoResize(this)"
+        ></textarea>
+        <button class="chat-send" id="chat-send-btn" onclick="sendChatMessage()" title="Send (Enter)">
+          <span>↑</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ TOAST ═══════════════ -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <script>
+    window.DATASET_ID = "{{ dataset_id }}";
+  </script>
+  <script src="/static/js/charts.js"></script>
+  <script src="/static/js/dashboard.js"></script>
+  <script src="/static/js/chat.js"></script>
+</body>
+</html>

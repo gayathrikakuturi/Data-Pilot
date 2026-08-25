@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DataPilot — AI Business Intelligence Platform</title>
+  <meta name="description" content="Upload your dataset and get an auto-generated interactive dashboard with AI-powered insights. Ask questions in natural language." />
+  <link rel="stylesheet" href="/static/css/main.css" />
+  <style>
+    .hero { min-height: calc(100vh - 65px); display: flex; align-items: center; }
+    .hero-inner { max-width: 1100px; margin: 0 auto; padding: 3rem 24px; width: 100%; }
+    .hero-tag { display: inline-flex; align-items: center; gap: 0.5rem; background: rgba(124,58,237,0.1); border: 1px solid rgba(124,58,237,0.3); border-radius: 100px; padding: 0.35rem 1rem; font-size: 0.8rem; color: #a78bfa; font-weight: 600; margin-bottom: 1.5rem; }
+    .hero-title { font-size: clamp(2.5rem, 6vw, 4.5rem); font-weight: 900; line-height: 1.05; letter-spacing: -0.04em; margin-bottom: 1.25rem; }
+    .hero-title span { background: linear-gradient(135deg, #a78bfa, #67e8f9); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .hero-desc { font-size: 1.125rem; color: var(--text-secondary); max-width: 600px; margin-bottom: 2.5rem; line-height: 1.7; }
+    .features-row { display: flex; gap: 1.5rem; flex-wrap: wrap; margin-bottom: 2.5rem; }
+    .feature-pill { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 1rem; background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 100px; font-size: 0.875rem; color: var(--text-secondary); }
+    .feature-pill span { font-size: 1rem; }
+    .upload-section { max-width: 640px; }
+    #upload-form { display: none; }
+    .file-input { display: none; }
+    .upload-result { margin-top: 1.5rem; display: none; }
+    .processing-overlay { display: none; text-align: center; padding: 2rem; }
+    .steps { display: flex; gap: 0.5rem; align-items: center; justify-content: center; margin-bottom: 1rem; flex-wrap: wrap; }
+    .step { font-size: 0.8rem; color: var(--text-muted); padding: 0.25rem 0.75rem; background: var(--bg-card); border-radius: 100px; border: 1px solid var(--border-subtle); transition: all 0.3s; }
+    .step.active { color: var(--text-accent); border-color: var(--border-accent); background: rgba(124,58,237,0.1); }
+    .step.done { color: #34d399; border-color: rgba(16,185,129,0.3); background: rgba(16,185,129,0.08); }
+
+    .result-card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); padding: 1.5rem; animation: fadeIn 0.5s ease; }
+    .result-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; }
+    .result-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.75rem; margin-bottom: 1.25rem; }
+    .stat-box { text-align: center; padding: 0.75rem; background: rgba(255,255,255,0.03); border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); }
+    .stat-box .val { font-size: 1.25rem; font-weight: 700; color: var(--text-primary); }
+    .stat-box .lbl { font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 0.2rem; }
+
+    .right-panel { position: relative; }
+    .demo-dashboard { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-xl); padding: 1.5rem; backdrop-filter: blur(20px); }
+    .demo-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; margin-bottom: 1rem; }
+    .demo-kpi { background: rgba(124,58,237,0.08); border: 1px solid rgba(124,58,237,0.2); border-radius: var(--radius-md); padding: 1rem; text-align: center; }
+    .demo-kpi .demo-val { font-size: 1.5rem; font-weight: 800; color: #a78bfa; }
+    .demo-kpi .demo-lbl { font-size: 0.7rem; color: var(--text-muted); }
+    .demo-chart-placeholder { height: 140px; background: linear-gradient(180deg, rgba(124,58,237,0.1) 0%, transparent 100%); border-radius: var(--radius-md); border: 1px solid rgba(124,58,237,0.1); display: flex; align-items: flex-end; padding: 0.5rem; gap: 4px; overflow: hidden; }
+    .demo-bar { background: linear-gradient(180deg, #7c3aed, #6366f1); border-radius: 3px 3px 0 0; flex: 1; animation: barGrow 1s ease forwards; transform-origin: bottom; }
+    @keyframes barGrow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+
+    @media (max-width: 1024px) {
+      .hero-inner { grid-template-columns: 1fr; }
+      .right-panel { display: none; }
+    }
+    .hero-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5rem; align-items: start; }
+  </style>
+</head>
+<body>
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="navbar-inner">
+      <a href="/" class="logo">
+        <div class="logo-icon">🚀</div>
+        <span class="logo-text">DataPilot</span>
+      </a>
+      <div style="display:flex;gap:0.75rem;align-items:center;">
+        <span class="badge badge-purple">Beta</span>
+        <a href="https://github.com" class="btn btn-ghost btn-sm" target="_blank">GitHub</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero Section -->
+  <main class="hero">
+    <div class="hero-inner">
+      <div class="hero-grid">
+        <!-- Left: Upload CTA -->
+        <div>
+          <div class="hero-tag">
+            <span>✨</span> Autonomous Multi-Agent AI
+          </div>
+          <h1 class="hero-title">
+            Your Data,<br /><span>Intelligently</span><br />Analysed
+          </h1>
+          <p class="hero-desc">
+            Upload any CSV or Excel file. DataPilot automatically cleans your data, builds an interactive dashboard, and lets you investigate insights through natural-language conversation.
+          </p>
+
+          <div class="features-row">
+            <div class="feature-pill"><span>🤖</span> 13 Specialized Agents</div>
+            <div class="feature-pill"><span>📊</span> Auto Dashboard</div>
+            <div class="feature-pill"><span>🔍</span> AI Chat Analysis</div>
+            <div class="feature-pill"><span>✅</span> Critic Validation</div>
+          </div>
+
+          <!-- Upload Zone -->
+          <div class="upload-section">
+            <div
+              id="upload-zone"
+              class="upload-zone"
+              onclick="document.getElementById('file-input').click()"
+              ondragover="event.preventDefault(); this.classList.add('dragover')"
+              ondragleave="this.classList.remove('dragover')"
+              ondrop="handleDrop(event)"
+            >
+              <span class="upload-icon">📂</span>
+              <h3 style="margin-bottom:0.5rem; font-size:1.1rem;">Drop your dataset here</h3>
+              <p style="font-size:0.875rem; color:var(--text-muted);">CSV · TSV · Excel (.xlsx .xls .xlsm) · JSON · Parquet · up to 50 MB</p>
+              <div style="margin-top:1.25rem;">
+                <span class="btn btn-primary btn-lg" onclick="event.stopPropagation(); document.getElementById('file-input').click()">
+                  Choose File
+                </span>
+                <span style="margin: 0 1rem; color: var(--text-muted); font-size:0.875rem;">or</span>
+                <span id="sample-btn" class="btn btn-secondary" onclick="event.stopPropagation(); loadSample()">
+                  Try Sample Dataset
+                </span>
+              </div>
+            </div>
+            <input type="file" id="file-input" class="file-input" accept=".csv,.tsv,.xlsx,.xls,.xlsm,.xlsb,.json,.parquet,.feather" onchange="handleFileSelect(this)" />
+
+            <!-- Processing Steps -->
+            <div id="processing-overlay" class="processing-overlay">
+              <div class="spinner" style="width:40px;height:40px;margin:0 auto 1.25rem;border-width:3px;"></div>
+              <p style="color:var(--text-secondary);margin-bottom:1rem;">Processing your dataset…</p>
+              <div class="steps">
+                <div class="step" id="step-upload">📤 Uploading</div>
+                <div style="color:var(--text-muted);font-size:0.7rem;">→</div>
+                <div class="step" id="step-clean">🧹 Cleaning</div>
+                <div style="color:var(--text-muted);font-size:0.7rem;">→</div>
+                <div class="step" id="step-quality">📋 Quality Check</div>
+                <div style="color:var(--text-muted);font-size:0.7rem;">→</div>
+                <div class="step" id="step-schema">🔬 Understanding</div>
+                <div style="color:var(--text-muted);font-size:0.7rem;">→</div>
+                <div class="step" id="step-dashboard">📊 Building Dashboard</div>
+              </div>
+            </div>
+
+            <!-- Result Card -->
+            <div id="upload-result" class="upload-result">
+              <!-- Filled by JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Demo Dashboard Preview -->
+        <div class="right-panel fade-in">
+          <div class="demo-dashboard">
+            <div style="display:flex;align-items:center;gap:0.75rem;margin-bottom:1.25rem;">
+              <div style="width:8px;height:8px;background:#10b981;border-radius:50%;box-shadow:0 0 8px #10b981;"></div>
+              <span style="font-size:0.8rem;color:var(--text-muted);">sales_data.csv — Auto-generated Dashboard</span>
+            </div>
+            <div class="demo-row">
+              <div class="demo-kpi">
+                <div class="demo-val">₹4.2M</div>
+                <div class="demo-lbl">Total Revenue</div>
+              </div>
+              <div class="demo-kpi">
+                <div class="demo-val">₹892K</div>
+                <div class="demo-lbl">Total Profit</div>
+              </div>
+              <div class="demo-kpi">
+                <div class="demo-val">12,847</div>
+                <div class="demo-lbl">Orders</div>
+              </div>
+            </div>
+            <div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:0.5rem;">Monthly Revenue</div>
+            <div class="demo-chart-placeholder">
+              <div class="demo-bar" style="height:40%;animation-delay:0.05s;"></div>
+              <div class="demo-bar" style="height:55%;animation-delay:0.1s;"></div>
+              <div class="demo-bar" style="height:45%;animation-delay:0.15s;"></div>
+              <div class="demo-bar" style="height:70%;animation-delay:0.2s;"></div>
+              <div class="demo-bar" style="height:60%;animation-delay:0.25s;"></div>
+              <div class="demo-bar" style="height:80%;animation-delay:0.3s;"></div>
+              <div class="demo-bar" style="height:65%;animation-delay:0.35s;"></div>
+              <div class="demo-bar" style="height:90%;animation-delay:0.4s;"></div>
+              <div class="demo-bar" style="height:75%;animation-delay:0.45s;"></div>
+              <div class="demo-bar" style="height:85%;animation-delay:0.5s;"></div>
+              <div class="demo-bar" style="height:70%;animation-delay:0.55s;"></div>
+              <div class="demo-bar" style="height:95%;animation-delay:0.6s;"></div>
+            </div>
+            <div style="margin-top:1rem;padding:0.875rem;background:rgba(124,58,237,0.08);border:1px solid rgba(124,58,237,0.2);border-radius:var(--radius-md);">
+              <div style="font-size:0.7rem;color:#a78bfa;font-weight:600;margin-bottom:0.3rem;">🤖 AI Insight</div>
+              <div style="font-size:0.78rem;color:var(--text-secondary);">Electronics drove 42% of Q3 revenue but experienced a 23% margin decline due to increased discount rates…</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="/static/js/upload.js"></script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+.venv/
+
+# Environment
+.env
+*.env
+
+# Data uploads (user data, not committed)
+data/uploads/
+data/processed/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Pytest
+.pytest_cache/
+*.pytest_cache
+htmlcov/
+.coverage
+
+# Logs
+*.log
+logs/
+
+# Build
+dist/
+build/
+*.egg-info/
